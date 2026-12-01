@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Wave } from "@design/react";
 import { Logo } from "@/components/layout/Logo";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { homeFor, safeNextPath } from "@/domain/permissions";
 import { getStaffUser } from "@/server/auth/dal";
 import { LoginForm } from "./LoginForm";
@@ -38,9 +37,6 @@ export default async function LoginPage({
             cocina-dev-1234
           </p>
         )}
-        <div>
-          <ThemeToggle />
-        </div>
       </div>
     </main>
   );

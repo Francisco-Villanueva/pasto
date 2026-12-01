@@ -88,6 +88,36 @@
   }
 }
 
+/* ---- Sheet: entra y sale desde la derecha ---- */
+.pasto-sheet {
+  translate: 100% 0;
+  transition:
+    translate var(--dur-base) var(--ease-out),
+    overlay var(--dur-base) allow-discrete,
+    display var(--dur-base) allow-discrete;
+}
+.pasto-sheet[open] {
+  translate: 0 0;
+}
+.pasto-sheet::backdrop {
+  opacity: 0;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    overlay var(--dur-base) allow-discrete,
+    display var(--dur-base) allow-discrete;
+}
+.pasto-sheet[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .pasto-sheet[open] {
+    translate: 100% 0;
+  }
+  .pasto-sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+
 /* ---- Toast: sube al entrar y baja al salir ---- */
 .pasto-toast {
   animation: pasto-toast-in var(--dur-base) var(--ease-out) backwards;

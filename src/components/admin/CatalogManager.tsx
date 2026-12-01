@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@design/react";
 import {
   Apple,
+  ArrowLeftFromLine,
   CircleDollarSign,
   Eye,
   EyeOff,
-  Flame,
+  Image as ImageIcon,
   Info,
-  Pencil,
   Plus,
   Save,
   Search,
@@ -19,11 +19,10 @@ import {
 } from "lucide-react";
 import {
   Icon,
-  Modal,
-  Plate,
-  Status,
   Notice,
   SelectField,
+  Sheet,
+  Status,
   Switch,
   TextareaField,
   TextField,
@@ -35,6 +34,7 @@ import {
   setProductActiveAction,
   type CatalogActionResult,
 } from "@/app/admin/(panel)/catalogo/actions";
+import { ProductImages, type ProductImage } from "@/components/admin/ProductImages";
 import {
   CATEGORY_LABEL,
   PRODUCT_CATEGORIES,
@@ -103,6 +103,11 @@ function toForm(p: CatalogProduct): ProductFormValues {
   };
 }
 
+/** La foto guardada es el link del formulario; las nuevas se suman solo en el navegador. */
+function savedImage(url: string): ProductImage[] {
+  return url ? [{ id: "saved", url, name: "foto del plato", pending: false }] : [];
+}
+
 export function CatalogManager({
   products,
   tiers,
@@ -113,7 +118,14 @@ export function CatalogManager({
   const router = useRouter();
   const { toast } = useToast();
   const [pending, startTransition] = useTransition();
-  const [editing, setEditing] = useState<{ original: CatalogProduct | null } | null>(null);
+  // Cerrar no borra qué plato era: el panel conserva su contenido mientras se va.
+  const [sheet, setSheet] = useState<{
+    open: boolean;
+    original: CatalogProduct | null;
+    session: number;
+  }>({ open: false, original: null, session: 0 });
+  const [images, setImages] = useState<ProductImage[]>([]);
+  const formRef = useRef<HTMLDivElement>(null);
   const [form, setForm] = useState<ProductFormValues>(EMPTY);
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
   const [tierPrices, setTierPrices] = useState<Record<string, string>>(
@@ -137,14 +149,40 @@ export function CatalogManager({
   function open(original: CatalogProduct | null) {
     setError(null);
     setForm(original ? toForm(original) : EMPTY);
-    setEditing({ original });
+    setImages(savedImage(original?.imageUrl ?? ""));
+    setSheet((s) => ({ open: true, original, session: s.session + 1 }));
   }
+
+  function close() {
+    // El error era del formulario: no tiene que quedar sobre la lista.
+    setError(null);
+    setSheet((s) => ({ ...s, open: false }));
+  }
+
+  function changeImages(next: ProductImage[]) {
+    const had = images.some((i) => i.id === "saved");
+    if (had && !next.some((i) => i.id === "saved")) set("imageUrl", "");
+    setImages(next);
+  }
+
+  function changeImageUrl(url: string) {
+    set("imageUrl", url);
+    setImages((current) => [...savedImage(url.trim()), ...current.filter((i) => i.pending)]);
+  }
+
+  // El campo con error puede haber quedado fuera de la vista: se lo trae.
+  useEffect(() => {
+    if (!error?.field) return;
+    const field = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    field?.scrollIntoView({ block: "center" });
+    field?.focus({ preventScroll: true });
+  }, [error]);
 
   const set = <K extends keyof ProductFormValues>(key: K, value: ProductFormValues[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
   const fieldError = (name: string) => (error?.field === name ? error.message : undefined);
 
-  const original = editing?.original ?? null;
+  const original = sheet.original;
   const warning = original
     ? recipeVersionWarning(original, {
         ingredients: form.ingredients,
@@ -155,7 +193,7 @@ export function CatalogManager({
 
   return (
     <div className="stack">
-      {error && !editing && (
+      {error && !sheet.open && (
         <Notice tone="brand" role="alert">
           {error.message}
         </Notice>
@@ -226,51 +264,62 @@ export function CatalogManager({
                       key={p.id}
                       className={p.isActive ? "pasto-product" : "pasto-product is-off"}
                     >
-                      <div className="pasto-product__top">
+                      <div className="pasto-product__media">
                         {p.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element -- link externo cargado por el equipo
-                          <img className="pasto-product__img" src={p.imageUrl} alt="" />
+                          <img src={p.imageUrl} alt="" />
                         ) : (
-                          <Plate name={p.name} small />
-                        )}
-                        <div className="pasto-product__title">
-                          <b>{p.name}</b>
-                          <span className="caption muted">
-                            {p.sku} · Receta {p.recipeVersion}
+                          <span className="pasto-product__noimg">
+                            <Icon icon={ImageIcon} size={22} />
+                            Sin foto
                           </span>
-                          <Status
-                            tone={p.isActive ? "verde" : "hollow"}
-                            tag={p.isActive ? "brand" : "outline"}
-                          >
-                            {p.isActive ? "Activo" : "Inactivo"}
-                          </Status>
-                        </div>
+                        )}
                       </div>
-                      <ul className="pasto-product__facts caption">
+                      <div className="pasto-product__body">
+                        <h3 className="pasto-product__name">{p.name}</h3>
                         {category === "COMPLEMENTO" && (
-                          <li>
-                            <Icon icon={CircleDollarSign} size={14} /> {p.priceLabel}
-                          </li>
+                          <span className="pasto-product__price num">{p.priceLabel}</span>
                         )}
                         {p.macros && (
-                          <li>
-                            <Icon icon={Flame} size={14} /> {p.macros.calories} kcal ·{" "}
-                            {p.macros.protein} g prot.
-                          </li>
+                          <span className="pasto-product__macros num">
+                            <span>
+                              <b>{p.macros.calories}</b> kcal
+                            </span>
+                            <span>
+                              <b>{p.macros.protein} g</b> proteína
+                            </span>
+                          </span>
+                        )}
+                        <span className="caption muted">
+                          {p.sku} · Receta {p.recipeVersion}
+                        </span>
+                        {!p.isActive && (
+                          <Status tone="hollow" tag="outline">
+                            Inactivo
+                          </Status>
                         )}
                         {incomplete && (
-                          <li className="pasto-product__warn">
+                          <span className="caption pasto-product__warn">
                             <Icon icon={TriangleAlert} size={14} /> Faltan ingredientes o alérgenos
-                          </li>
+                          </span>
                         )}
-                      </ul>
-                      <div className="row">
-                        <Button small variant="secondary" onClick={() => open(p)}>
-                          <Icon icon={Pencil} size={16} /> Editar
-                        </Button>
-                        <Button
-                          small
-                          variant="ghost"
+                      </div>
+                      <div className="pasto-product__actions">
+                        {/* Su área de clic cubre toda la tarjeta. */}
+                        <button
+                          type="button"
+                          className="pasto-actionbtn pasto-product__open"
+                          aria-label={`Editar ${p.name}`}
+                          title="Editar"
+                          onClick={() => open(p)}
+                        >
+                          <Icon icon={ArrowLeftFromLine} size={20} />
+                        </button>
+                        <button
+                          type="button"
+                          className="pasto-actionbtn pasto-product__toggle"
+                          aria-label={`${p.isActive ? "Desactivar" : "Activar"} ${p.name}`}
+                          title={p.isActive ? "Desactivar" : "Activar"}
                           disabled={pending}
                           onClick={() =>
                             run(
@@ -279,9 +328,8 @@ export function CatalogManager({
                             )
                           }
                         >
-                          <Icon icon={p.isActive ? EyeOff : Eye} size={16} />{" "}
-                          {p.isActive ? "Desactivar" : "Activar"}
-                        </Button>
+                          <Icon icon={p.isActive ? EyeOff : Eye} size={20} />
+                        </button>
                       </div>
                     </li>
                   );
@@ -338,155 +386,165 @@ export function CatalogManager({
         </div>
       </section>
 
-      <Modal
-        open={editing !== null}
-        onClose={() => setEditing(null)}
+      <Sheet
+        open={sheet.open}
+        onClose={close}
         title={original ? `Editar ${original.name}` : "Nuevo plato"}
+        footer={
+          <>
+            {error && (
+              <Notice tone="brand" role="alert">
+                {error.message}
+              </Notice>
+            )}
+            <div className="pasto-sheet__actions">
+              <Button variant="ghost" onClick={close}>
+                Cancelar
+              </Button>
+              <Button
+                disabled={pending}
+                onClick={() => run(() => saveProductAction(form), "Plato guardado", close)}
+              >
+                <Icon icon={Save} /> Guardar
+              </Button>
+            </div>
+          </>
+        }
       >
-        <TextField
-          label="Nombre"
-          value={form.name}
-          error={fieldError("name")}
-          onChange={(e) => set("name", e.target.value)}
-        />
-        <TextField
-          label="Código"
-          hint="Único, sin espacios. Por ejemplo GUISO-LENTEJAS."
-          value={form.sku}
-          error={fieldError("sku")}
-          onChange={(e) => set("sku", e.target.value)}
-        />
-        <SelectField
-          label="Categoría"
-          value={form.category}
-          disabled={original !== null}
-          hint={original ? "No se puede cambiar después de crear el plato." : undefined}
-          onChange={(e) => set("category", e.target.value as ProductFormValues["category"])}
-        >
-          {PRODUCT_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_LABEL[c]}
-            </option>
-          ))}
-        </SelectField>
-        {form.category === "COMPLEMENTO" && (
+        <div className="pasto-formgroup" ref={formRef}>
+          <h3 className="pasto-formsec pasto-formsec--first">
+            <Icon icon={ImageIcon} size={18} /> Fotos
+          </h3>
+          <ProductImages key={sheet.session} images={images} onChange={changeImages} />
           <TextField
-            label="Precio del pack"
-            inputMode="decimal"
-            hint="En pesos. Por ejemplo 4500 o 4500,50."
-            value={form.price}
-            error={fieldError("price")}
-            onChange={(e) => set("price", e.target.value)}
+            label="Link de la imagen"
+            type="url"
+            hint="Opcional. Un link https a la foto del plato."
+            value={form.imageUrl}
+            error={fieldError("imageUrl")}
+            onChange={(e) => changeImageUrl(e.target.value)}
           />
-        )}
-        <h3 className="pasto-formsec">
-          <Icon icon={Wheat} size={18} /> Qué es el plato
-        </h3>
-        <TextareaField
-          label="Descripción"
-          rows={3}
-          value={form.description}
-          error={fieldError("description")}
-          onChange={(e) => set("description", e.target.value)}
-        />
-        <TextareaField
-          label="Ingredientes"
-          rows={3}
-          value={form.ingredients}
-          error={fieldError("ingredients")}
-          onChange={(e) => set("ingredients", e.target.value)}
-        />
-        <TextField
-          label="Alérgenos"
-          hint="Si lo dejás vacío, la tienda pide consultar."
-          value={form.allergens}
-          error={fieldError("allergens")}
-          onChange={(e) => set("allergens", e.target.value)}
-        />
-        <h3 className="pasto-formsec">
-          <Icon icon={Apple} size={18} /> Valores nutricionales
-        </h3>
-        <TextField
-          label="Peso neto (g)"
-          inputMode="numeric"
-          value={form.netWeightG}
-          error={fieldError("netWeightG")}
-          onChange={(e) => set("netWeightG", e.target.value)}
-        />
-        <div className="pasto-fields-2">
+          <h3 className="pasto-formsec">
+            <Icon icon={Info} size={18} /> Datos básicos
+          </h3>
           <TextField
-            label="Calorías"
-            inputMode="numeric"
-            value={form.calories}
-            error={fieldError("calories")}
-            onChange={(e) => set("calories", e.target.value)}
+            label="Nombre"
+            value={form.name}
+            error={fieldError("name")}
+            onChange={(e) => set("name", e.target.value)}
           />
           <TextField
-            label="Proteínas (g)"
-            inputMode="numeric"
-            value={form.protein}
-            onChange={(e) => set("protein", e.target.value)}
+            label="Código"
+            hint="Único, sin espacios. Por ejemplo GUISO-LENTEJAS."
+            value={form.sku}
+            error={fieldError("sku")}
+            onChange={(e) => set("sku", e.target.value)}
           />
-          <TextField
-            label="Carbohidratos (g)"
-            inputMode="numeric"
-            value={form.carbs}
-            onChange={(e) => set("carbs", e.target.value)}
-          />
-          <TextField
-            label="Grasas (g)"
-            inputMode="numeric"
-            value={form.fats}
-            onChange={(e) => set("fats", e.target.value)}
-          />
-        </div>
-        <h3 className="pasto-formsec">
-          <Icon icon={Info} size={18} /> Publicación
-        </h3>
-        <TextField
-          label="Link de la imagen"
-          type="url"
-          hint="Opcional. Un link https a la foto del plato."
-          value={form.imageUrl}
-          error={fieldError("imageUrl")}
-          onChange={(e) => set("imageUrl", e.target.value)}
-        />
-        <TextField
-          label="Versión de receta"
-          hint="Subila (v1.1, v2.0) cuando cambie la receta: las encuestas arrancan de cero."
-          value={form.recipeVersion}
-          error={fieldError("recipeVersion")}
-          onChange={(e) => set("recipeVersion", e.target.value)}
-        />
-        {warning && <Notice role="status">{warning}</Notice>}
-        <Switch
-          label="Activo (se puede pedir)"
-          checked={form.isActive}
-          onChange={(e) => set("isActive", e.target.checked)}
-        />
-        {error && !error.field && (
-          <Notice tone="brand" role="alert">
-            {error.message}
-          </Notice>
-        )}
-        <div className="row">
-          <Button
-            disabled={pending}
-            onClick={() =>
-              run(
-                () => saveProductAction(form),
-                "Plato guardado",
-                () => setEditing(null),
-              )
-            }
+          <SelectField
+            label="Categoría"
+            value={form.category}
+            disabled={original !== null}
+            hint={original ? "No se puede cambiar después de crear el plato." : undefined}
+            onChange={(e) => set("category", e.target.value as ProductFormValues["category"])}
           >
-            <Icon icon={Save} /> Guardar plato
-          </Button>
-          <Button variant="ghost" onClick={() => setEditing(null)}>
-            Volver
-          </Button>
+            {PRODUCT_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_LABEL[c]}
+              </option>
+            ))}
+          </SelectField>
+          {form.category === "COMPLEMENTO" && (
+            <TextField
+              label="Precio del pack"
+              inputMode="decimal"
+              hint="En pesos. Por ejemplo 4500 o 4500,50."
+              value={form.price}
+              error={fieldError("price")}
+              onChange={(e) => set("price", e.target.value)}
+            />
+          )}
+          <h3 className="pasto-formsec">
+            <Icon icon={Wheat} size={18} /> Qué es el plato
+          </h3>
+          <TextareaField
+            label="Descripción"
+            rows={3}
+            value={form.description}
+            error={fieldError("description")}
+            onChange={(e) => set("description", e.target.value)}
+          />
+          <TextareaField
+            label="Ingredientes"
+            rows={3}
+            value={form.ingredients}
+            error={fieldError("ingredients")}
+            onChange={(e) => set("ingredients", e.target.value)}
+          />
+          <TextField
+            label="Alérgenos"
+            hint="Si lo dejás vacío, la tienda pide consultar."
+            value={form.allergens}
+            error={fieldError("allergens")}
+            onChange={(e) => set("allergens", e.target.value)}
+          />
+          <h3 className="pasto-formsec">
+            <Icon icon={Apple} size={18} /> Valores nutricionales
+          </h3>
+          <TextField
+            label="Peso neto (g)"
+            inputMode="numeric"
+            value={form.netWeightG}
+            error={fieldError("netWeightG")}
+            onChange={(e) => set("netWeightG", e.target.value)}
+          />
+          <div className="pasto-fields-2">
+            <TextField
+              label="Calorías"
+              inputMode="numeric"
+              value={form.calories}
+              error={fieldError("calories")}
+              onChange={(e) => set("calories", e.target.value)}
+            />
+            <TextField
+              label="Proteínas (g)"
+              inputMode="numeric"
+              value={form.protein}
+              error={fieldError("protein")}
+              onChange={(e) => set("protein", e.target.value)}
+            />
+            <TextField
+              label="Carbohidratos (g)"
+              inputMode="numeric"
+              value={form.carbs}
+              error={fieldError("carbs")}
+              onChange={(e) => set("carbs", e.target.value)}
+            />
+            <TextField
+              label="Grasas (g)"
+              inputMode="numeric"
+              value={form.fats}
+              error={fieldError("fats")}
+              onChange={(e) => set("fats", e.target.value)}
+            />
+          </div>
+          <h3 className="pasto-formsec">
+            <Icon icon={Info} size={18} /> Publicación
+          </h3>
+          <TextField
+            label="Versión de receta"
+            hint="Subila (v1.1, v2.0) cuando cambie la receta: las encuestas arrancan de cero."
+            value={form.recipeVersion}
+            error={fieldError("recipeVersion")}
+            onChange={(e) => set("recipeVersion", e.target.value)}
+          />
+          {warning && <Notice role="status">{warning}</Notice>}
+          <Switch
+            label="Activo (se puede pedir)"
+            checked={form.isActive}
+            onChange={(e) => set("isActive", e.target.checked)}
+          />
         </div>
-      </Modal>
+      </Sheet>
     </div>
   );
 }

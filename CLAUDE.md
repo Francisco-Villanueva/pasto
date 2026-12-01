@@ -48,7 +48,7 @@ Desde la raíz del repo:
 - `src/components/ui/`: componentes de la app (Counter, Segmented, campos, Modal, Toast, Notice, Table, estados…) con el CSS en `src/styles/ui.css`, clases `pasto-*`. Los de `design/react` (Button, Tag, Card, Wave) se siguen usando tal cual.
 - `src/components/layout/`: `PublicShell` (tienda) y `AdminShell` (backoffice, menú por rol).
 - Si falta un componente, crealo con los mismos tokens y documentalo en `design/docs/components/`.
-- `/sistema` es el catálogo de componentes y `/sistema/pantallas` las pantallas de referencia (no indexadas); sirven para verificar cambios visuales en los dos temas. Documentadas en `design/docs/pantallas-app.md`.
+- `/sistema` es el catálogo de componentes y `/sistema/pantallas` las pantallas de referencia (no indexadas); sirven para verificar cambios visuales (hoy solo en el tema oscuro: para revisar el claro, cambiá `data-theme` a mano en el navegador). Documentadas en `design/docs/pantallas-app.md`.
 - `src/components/store/`: constructor de packs (`PackBuilder`), carrito (`CartView`) y detalle de plato. El carrito vive en `src/lib/cart-store.ts` (Zustand con persistencia en `localStorage`, hidratación con `useCartReady`); las reglas siguen en `domain/`.
 - El catálogo de la tienda sale de `src/db/catalog.ts` (`loadStoreCatalog`): lee de la base si hay `DATABASE_URL` y, si no, usa el catálogo de ejemplo. Las páginas se refrescan cada 60 s (`revalidate`).
 - Los alérgenos e ingredientes vacíos o en "A completar" no se muestran como datos reales (`hasProductInfo`).
@@ -57,7 +57,7 @@ Desde la raíz del repo:
 ## Convenciones
 
 - Estilos solo con variables de `design/tokens` (importadas en `src/app/layout.tsx`). El alias `@design/*` apunta a `design/`, dentro del repo.
-- Temas con `data-theme="arena"` o `"carbon"`.
+- Temas con `data-theme="arena"` o `"carbon"`. **Por ahora la app usa solo el oscuro (`carbon`)**, fijado en `src/app/layout.tsx` y sin selector de tema. `ThemeToggle` y `lib/theme.ts` quedan en el repo por si se vuelve a sumar el selector. Igual, seguí usando tokens semánticos para que el tema claro siga funcionando.
 - Las reglas de negocio viven en un módulo de dominio sin dependencias de UI ni de base de datos, y el servidor siempre revalida.
 - Importes en centavos (enteros) dentro del código. Fechas en UTC; cortes calculados en `America/Argentina/Buenos_Aires`.
 - Variables de entorno: copiar `.env.example` a `.env.local`.

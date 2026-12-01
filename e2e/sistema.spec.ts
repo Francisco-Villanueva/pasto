@@ -6,7 +6,7 @@ test.describe("sistema de diseño", () => {
     await expect(page.getByRole("heading", { name: "Componentes" })).toBeVisible();
 
     const surface = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(surface).toBe("rgb(243, 238, 227)");
+    expect(surface).toBe("rgb(27, 40, 34)");
 
     const fonts = await page.evaluate(async () => {
       await document.fonts.ready;
@@ -18,16 +18,15 @@ test.describe("sistema de diseño", () => {
     expect(fonts).toEqual({ display: true, sans: true });
   });
 
-  test("alterna entre claro y oscuro y lo recuerda", async ({ page }) => {
+  test("usa siempre el tema oscuro, sin selector de tema", async ({ page }) => {
+    // Una preferencia vieja guardada en el navegador ya no cambia el tema.
+    await page.addInitScript(() => localStorage.setItem("pasto-theme", "arena"));
     await page.goto("/sistema");
-    await page.getByRole("button", { name: "Tema oscuro" }).click();
 
     await expect(page.locator("html")).toHaveAttribute("data-theme", "carbon");
     const surface = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(surface).toBe("rgb(27, 40, 34)");
-
-    await page.reload();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "carbon");
+    await expect(page.getByRole("button", { name: /Tema (oscuro|claro)/ })).toHaveCount(0);
   });
 
   test("el pack solo se puede agregar cuando suma el tamaño", async ({ page }) => {

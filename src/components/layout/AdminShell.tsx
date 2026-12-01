@@ -17,7 +17,6 @@ import { Icon } from "@/components/ui";
 import type { StaffRole } from "@/domain/orders";
 import { sectionsFor, type AdminSlug } from "@/domain/permissions";
 import type { NavBadges } from "@/server/dashboard";
-import { ThemeToggle } from "../ThemeToggle";
 import { NavLink } from "./NavLink";
 
 const ROLE_LABEL: Record<StaffRole, string> = { ADMIN: "Administración", COCINA: "Cocina" };
@@ -122,7 +121,6 @@ export function AdminShell({
             {account && <span className="pasto-side__name">{account.name}</span>}
             <span className="caption">{ROLE_LABEL[role]}</span>
           </div>
-          <ThemeToggle iconOnly />
           {account && (
             <form action={logoutAction}>
               <button type="submit" className="pasto-iconbtn" title="Cerrar sesión">

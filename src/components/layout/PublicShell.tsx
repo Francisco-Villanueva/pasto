@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ThemeToggle } from "../ThemeToggle";
 import { Logo } from "./Logo";
 import { CartNavLink } from "../store/CartNavLink";
 import { NavLink } from "./NavLink";
@@ -31,7 +30,6 @@ export function PublicShell({ children, bleed = false }: { children: ReactNode; 
             ))}
             <CartNavLink />
             <NavLink href="/mi-cuenta">Mi cuenta</NavLink>
-            <ThemeToggle />
           </nav>
         </div>
         {bleed && <HeaderReveal />}
