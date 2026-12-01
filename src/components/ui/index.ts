@@ -6,6 +6,7 @@ export { SelectField, TextareaField, TextField } from "./Field";
 export { Icon } from "./Icon";
 export { Modal } from "./Modal";
 export { Segmented } from "./Segmented";
+export { Sheet } from "./Sheet";
 export { OrderStatusBadge, orderStatusLabel, PaymentBadge, Status, StatusDot } from "./Status";
 export { Table, Timeline } from "./Table";
 export { ToastProvider, useToast } from "./Toast";
