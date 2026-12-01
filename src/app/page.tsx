@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { Button, Wave } from "@design/react";
+import { Logo } from "@/components/layout/Logo";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { HeroVideo } from "@/components/store/HeroVideo";
 import { Icon } from "@/components/ui";
@@ -108,6 +109,10 @@ export default async function Home() {
       <div className="landing">
         {/* Portada */}
         <section className="ld-hero">
+          {/* Logo de la portada: se ve mientras la cabecera está oculta y se va con el scroll. */}
+          <div className="wrap ld-hero__brand">
+            <Logo tone="dark" />
+          </div>
           <div className="wrap ld-hero__grid">
             <div className="ld-hero__copy">
               <h1 className="display-xl">
