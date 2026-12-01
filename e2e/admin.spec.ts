@@ -22,12 +22,16 @@ test.describe("acceso al backoffice", () => {
     await page.goto("/admin/login");
     await ingresar(page, "admin@pasto.test", "clave-equivocada-1");
 
-    await expect(page.getByRole("alert")).toHaveText("El email o la contraseña no son correctos.");
+    await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toHaveText(
+      "El email o la contraseña no son correctos.",
+    );
     await expect(page.getByLabel("Email")).toHaveValue("admin@pasto.test");
 
     // Un email que no existe responde exactamente igual.
     await ingresar(page, "nadie@pasto.test", "clave-equivocada-1");
-    await expect(page.getByRole("alert")).toHaveText("El email o la contraseña no son correctos.");
+    await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toHaveText(
+      "El email o la contraseña no son correctos.",
+    );
   });
 
   test("administración ingresa a la pantalla que pidió y ve todo el menú", async ({ page }) => {

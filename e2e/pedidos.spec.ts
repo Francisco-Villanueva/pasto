@@ -13,21 +13,31 @@ async function ingresarComoAdmin(page: Page) {
 test.describe("pedidos del backoffice", () => {
   test("lista, filtra por búsqueda y abre el detalle", async ({ page }) => {
     await ingresarComoAdmin(page);
-    await expect(page.getByText("4 pedidos")).toBeVisible();
+    await expect(page.getByText(/^\d+ pedidos$/)).toBeVisible();
 
-    await page.getByLabel("Buscar").fill("Lucía");
+    await page.getByRole("searchbox", { name: "Buscar" }).fill("Lucía");
     await page.getByRole("button", { name: "Filtrar" }).click();
-    await expect(page.getByText("1 pedido")).toBeVisible();
+    // Otros tests crean pedidos a nombre de Lucía: no se fija la cantidad.
+    await expect(page.getByText(/^\d+ pedidos?$/)).toBeVisible();
 
-    await page.getByRole("link", { name: "PAS-000101" }).click();
-    await expect(page.getByText("Lucía Romero")).toBeVisible();
+    await page.getByRole("link", { name: "PAS-000101" }).first().click();
+    await expect(page.getByText("Lucía Romero").first()).toBeVisible();
   });
 
-  test("avanza el estado y queda en el historial", async ({ page }) => {
+  test("avanza el estado y queda en el historial", async ({ page }, testInfo) => {
+    // Los dos proyectos comparten la misma base en memoria: cada uno avanza un pedido distinto.
+    const caso =
+      testInfo.project.name === "mobile"
+        ? { numero: "PAS-000102", boton: "Confirmar pedido", historial: "Pasó a confirmado" }
+        : {
+            numero: "PAS-000101",
+            boton: "Marcar pendiente de confirmación",
+            historial: "Pasó a pendiente de confirmación",
+          };
     await ingresarComoAdmin(page);
-    await page.getByRole("link", { name: "PAS-000101" }).click();
-    await page.getByRole("button", { name: "Marcar pendiente de confirmación" }).click();
-    await expect(page.getByText("Pasó a pendiente de confirmación")).toBeVisible();
+    await page.getByRole("link", { name: caso.numero }).first().click();
+    await page.getByRole("button", { name: caso.boton }).click();
+    await expect(page.getByText(caso.historial)).toBeVisible();
   });
 
   test("crea un pedido manual", async ({ page }) => {

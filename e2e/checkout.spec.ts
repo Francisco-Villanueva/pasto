@@ -49,7 +49,7 @@ test.describe("checkout", () => {
 
     const message = decodeURIComponent(
       new URL(whatsappUrl).searchParams.get("text") ?? whatsappUrl.split("?text=")[1] ?? "",
-    ).replaceAll("+", " ");
+    );
     expect(whatsappUrl).toContain("5490000000000");
     expect(message).toMatch(/Hola, Pasto\. Quiero solicitar el pedido PAS-\d{6}\./);
     expect(message).toContain("- Esencial x5: 5x Milanesa de pollo napolitana");

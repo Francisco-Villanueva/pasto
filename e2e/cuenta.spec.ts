@@ -19,8 +19,12 @@ test.describe("mi cuenta", () => {
     const fila = page.getByRole("row").filter({ hasText: "ENTREGADO" });
     await expect(fila.getByRole("link", { name: "Calificar platos" })).toBeVisible();
 
-    await fila.getByRole("button", { name: "Repetir pedido" }).click();
-    await expect(page).toHaveURL(/\/cart$/);
+    // En desarrollo el botón puede no estar hidratado todavía y el primer clic se pierde (además la
+    // primera vez se compila /cart): se repite el clic hasta que navegue. Repetir un pedido es idempotente.
+    await expect(async () => {
+      await fila.getByRole("button", { name: "Repetir pedido" }).click();
+      await expect(page).toHaveURL(/\/cart$/, { timeout: 4_000 });
+    }).toPass({ timeout: 25_000 });
     await expect(page.getByText("Milanesa de pollo napolitana")).toBeVisible();
   });
 

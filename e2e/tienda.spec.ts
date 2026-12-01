@@ -59,7 +59,11 @@ test.describe("armado de packs", () => {
 
   test("ingredientes y alérgenos se piden en el detalle y no se inventan", async ({ page }) => {
     await page.goto("/meal-prep");
-    await page.getByRole("button", { name: "Ver ingredientes y alérgenos" }).first().click();
+    await page
+      .locator(".pasto-meal")
+      .filter({ hasText: MILANESA })
+      .getByRole("button", { name: "Ingredientes y alérgenos" })
+      .click();
 
     const dialog = page.getByRole("dialog", { name: MILANESA });
     await expect(dialog).toContainText("Consultanos por WhatsApp");

@@ -95,7 +95,9 @@ test.describe("pantallas de referencia", () => {
 
     await page.getByRole("button", { name: "Quitar uno de Guiso de lentejas" }).first().click();
     await expect(save).toBeDisabled();
-    await expect(page.getByRole("alert")).toContainText("no se puede guardar todavía");
+    await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toContainText(
+      "no se puede guardar todavía",
+    );
   });
 
   test("el menú de administración muestra todas las secciones y marca la actual", async ({

@@ -15,7 +15,7 @@ async function ingresarComoAdmin(page: Page, destino: string) {
 test.describe("seguimiento y encuesta", () => {
   test("de la tarea a la encuesta y al promedio", async ({ page }) => {
     await ingresarComoAdmin(page, "/admin/crm");
-    const fila = page.getByRole("row").filter({ hasText: "Encuesta a los 12 días" });
+    const fila = page.getByRole("listitem").filter({ hasText: "Encuesta a los 12 días" });
     await expect(fila.getByText("Sofía Díaz")).toBeVisible();
 
     // El mensaje de WhatsApp lleva el link privado de la encuesta.
@@ -34,7 +34,7 @@ test.describe("seguimiento y encuesta", () => {
     await expect(plato.getByText("Guardado")).toBeVisible();
 
     await page.goto("/admin/encuestas");
-    await expect(page.getByRole("row").filter({ hasText: "Guiso de lentejas" })).toContainText(
+    await expect(page.getByRole("listitem").filter({ hasText: "Guiso de lentejas" })).toContainText(
       "5,0",
     );
   });
@@ -43,7 +43,9 @@ test.describe("seguimiento y encuesta", () => {
     await ingresarComoAdmin(page, "/admin/crm");
     await page.getByRole("button", { name: "Omitir" }).first().click();
     await page.getByRole("button", { name: "Omitir tarea" }).click();
-    await expect(page.getByRole("alert")).toContainText("Escribí por qué la omitís");
+    await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toContainText(
+      "Escribí por qué la omitís",
+    );
   });
 
   test("un link de encuesta inventado da 404", async ({ page }) => {
