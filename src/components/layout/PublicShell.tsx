@@ -5,6 +5,7 @@ import { Logo } from "./Logo";
 import { CartNavLink } from "../store/CartNavLink";
 import { NavLink } from "./NavLink";
 import { BottomNav } from "./BottomNav";
+import { HeaderReveal } from "./HeaderReveal";
 
 const BEFORE_CART = [
   { href: "/", label: "Inicio" },
@@ -21,7 +22,7 @@ export function PublicShell({ children, bleed = false }: { children: ReactNode; 
     <>
       <header className={bleed ? "v-header v-header--home" : "v-header"}>
         <div className="wrap row-between">
-          <Logo />
+          <Logo tone="dark" />
           <nav className="pasto-nav" aria-label="Principal">
             {BEFORE_CART.map((item) => (
               <NavLink key={item.href} href={item.href}>
@@ -33,6 +34,7 @@ export function PublicShell({ children, bleed = false }: { children: ReactNode; 
             <ThemeToggle />
           </nav>
         </div>
+        {bleed && <HeaderReveal />}
       </header>
       {bleed ? <main>{children}</main> : <main className="wrap page">{children}</main>}
       <footer className="pasto-footer">
@@ -40,7 +42,11 @@ export function PublicShell({ children, bleed = false }: { children: ReactNode; 
           <div className="stack">
             <span className="pasto-footer__logo">
               {/* eslint-disable-next-line @next/next/no-img-element -- PNG de marca con ancho automático */}
-              <img src="/logos/pasto-logo-terracota.png" alt="PASTO" height={44} />
+              <img
+                src="/logos/pasto-mealprep-sello-mayusculas-oscuro.png"
+                alt="PASTO Meal Prep"
+                height={44}
+              />
             </span>
             <p className="body-sm">
               Viandas, burritos y complementos hechos en cocina propia. Pedidos con entrega los

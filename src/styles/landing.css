@@ -22,6 +22,66 @@
   color: var(--on-brand);
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   padding-block: clamp(40px, 7vw, 96px);
+  /* Primera vista: la portada ocupa toda la pantalla, con el contenido centrado. */
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+}
+
+/* Indicador de que hay más abajo: chico, translúcido y con un vaivén lento. */
+.ld-scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-6);
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  color: var(--on-brand);
+  opacity: 0.6;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out);
+}
+.ld-scroll-cue:hover {
+  opacity: 1;
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ld-scroll-cue .pasto-icon {
+    animation: ld-cue 2.4s var(--ease-out) infinite;
+  }
+  html:has(.ld-scroll-cue) {
+    scroll-behavior: smooth;
+  }
+}
+@keyframes ld-cue {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(4px);
+  }
+}
+html:has(.ld-scroll-cue) {
+  scroll-padding-top: 80px;
+}
+@media (max-width: 720px) {
+  .ld-scroll-cue {
+    display: none;
+  }
 }
 .ld-hero__grid {
   display: grid;
@@ -43,13 +103,17 @@
   margin-bottom: var(--space-8);
   position: relative;
 }
-.ld-hero__media img {
+.ld-hero__video {
+  position: relative;
+}
+.ld-hero__video video {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
   border-radius: var(--radius-lg);
+  background: var(--noche-800);
 }
 .ld-window {
   position: absolute;
@@ -60,8 +124,8 @@
   align-items: flex-start;
   max-width: 360px;
   padding: var(--space-4) var(--space-6) var(--space-4) var(--space-4);
-  background: var(--arena);
-  color: var(--carbon);
+  background: var(--crema);
+  color: var(--tinta);
   border-radius: var(--radius-md);
 }
 .ld-window__dot {
@@ -70,7 +134,7 @@
   height: 12px;
   margin-top: 6px;
   border-radius: var(--radius-pill);
-  background: var(--terracota);
+  background: var(--bordo);
 }
 .ld-window__title {
   font-weight: 700;
@@ -188,16 +252,30 @@
   line-height: 30px;
   font-weight: 700;
 }
+.ld-pack__price .num {
+  color: var(--accent-ink);
+}
 .ld-pack__go {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   font-weight: 700;
   font-size: 14px;
-  transition: gap var(--dur-base) var(--ease-out);
+  transition:
+    gap var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out);
 }
 .ld-pack:hover .ld-pack__go {
   gap: var(--space-3);
+  color: var(--accent-ink);
+}
+.ld-pack:hover h3 {
+  color: var(--accent-ink);
+}
+
+/* Palabra destacada de un titular sobre bloque oscuro (portada, macros): mostaza. */
+.ld-accent {
+  color: var(--accent);
 }
 
 /* ---- Bloque oscuro: macros ---- */
@@ -207,16 +285,16 @@
   border-radius: var(--radius-lg);
 }
 .ld-band--dark {
-  background: var(--carbon);
-  color: var(--arena);
+  background: var(--bordo);
+  color: var(--crema);
   padding-block: clamp(32px, 6vw, 80px);
 }
 :root[data-theme="carbon"] .ld-band--dark {
-  background: var(--bosque-900);
+  background: var(--noche-800);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="arena"]) .ld-band--dark {
-    background: var(--bosque-900);
+    background: var(--noche-800);
   }
 }
 .ld-macros {
@@ -236,18 +314,18 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-8);
-  background: var(--arena);
-  color: var(--carbon);
+  background: var(--crema);
+  color: var(--tinta);
   border-radius: var(--radius-lg);
 }
 .ld-dish .muted {
-  color: var(--bosque-800);
+  color: var(--tinta-suave);
 }
 .ld-dish__macros {
   display: grid;
   grid-template-columns: 1fr 1fr;
   margin: var(--space-2) 0 0;
-  border-top: 2px solid var(--carbon);
+  border-top: 2px solid var(--tinta);
 }
 .ld-dish__macros div {
   padding-block: var(--space-3);
@@ -331,7 +409,8 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border: 2px solid var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
   border-radius: var(--radius-pill);
   font-size: 20px;
   font-weight: 700;
@@ -407,7 +486,15 @@
   font-size: 28px;
   line-height: 24px;
   font-weight: 500;
+  color: var(--accent-ink);
   transition: transform var(--dur-base) var(--ease-out);
+}
+.ld-faq__list summary {
+  cursor: pointer;
+  transition: color var(--dur-base) var(--ease-out);
+}
+.ld-faq__list summary:hover {
+  color: var(--accent-ink);
 }
 .ld-faq__list details[open] summary::after {
   transform: rotate(45deg);
@@ -428,14 +515,18 @@
   border-radius: var(--radius-lg);
 }
 :root[data-theme="carbon"] .ld-close .pasto-btn--primary {
-  background: var(--arena);
-  color: var(--carbon);
+  background: var(--crema);
+  color: var(--tinta);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="arena"]) .ld-close .pasto-btn--primary {
-    background: var(--arena);
-    color: var(--carbon);
+    background: var(--crema);
+    color: var(--tinta);
   }
+}
+.landing .ld-close .pasto-btn--primary:hover {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .ld-section:last-child {
   padding-bottom: 0;
@@ -489,15 +580,23 @@
 
 /* ---- Celular: la portada ocupa toda la pantalla y se queda solo con lo esencial ---- */
 @media (max-width: 720px) {
+  /* El texto va arriba y el video ocupa la mitad de abajo, detrás, fundiéndose con la tela. */
   .ld-hero {
+    position: relative;
+    overflow: hidden;
     display: flex;
-    align-items: flex-end;
+    align-items: flex-start;
     min-height: 100svh;
-    padding-block: 96px var(--space-12);
+    padding-block: 96px 45svh;
   }
   .ld-hero__grid {
     width: 100%;
     gap: var(--space-6);
+  }
+  .ld-hero__copy,
+  .ld-window {
+    position: relative;
+    z-index: 1;
   }
   .ld-hero__copy {
     gap: var(--space-4);
@@ -510,13 +609,30 @@
     line-height: 24px;
   }
   .ld-hero__media {
+    position: static;
     margin-bottom: 0;
+    animation: none;
   }
-  .ld-hero__media img {
-    display: none;
+  .ld-hero__video {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 0;
+    height: 62%;
+  }
+  .ld-hero__video video {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    border-radius: 0;
+    background: none;
+    /* Fundido: el video aparece de a poco desde la tela hacia abajo. */
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 55%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 55%);
   }
   .ld-window {
-    position: static;
+    position: relative;
+    left: auto;
+    bottom: auto;
     max-width: none;
   }
   .ld-section {
