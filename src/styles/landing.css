@@ -22,6 +22,66 @@
   color: var(--on-brand);
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   padding-block: clamp(40px, 7vw, 96px);
+  /* Primera vista: la portada ocupa toda la pantalla, con el contenido centrado. */
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+}
+
+/* Indicador de que hay más abajo: chico, translúcido y con un vaivén lento. */
+.ld-scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-6);
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  color: var(--on-brand);
+  opacity: 0.6;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out);
+}
+.ld-scroll-cue:hover {
+  opacity: 1;
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ld-scroll-cue .pasto-icon {
+    animation: ld-cue 2.4s var(--ease-out) infinite;
+  }
+  html:has(.ld-scroll-cue) {
+    scroll-behavior: smooth;
+  }
+}
+@keyframes ld-cue {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(4px);
+  }
+}
+html:has(.ld-scroll-cue) {
+  scroll-padding-top: 80px;
+}
+@media (max-width: 720px) {
+  .ld-scroll-cue {
+    display: none;
+  }
 }
 .ld-hero__grid {
   display: grid;
@@ -54,27 +114,6 @@
   object-fit: cover;
   border-radius: var(--radius-lg);
   background: var(--noche-800);
-}
-.ld-hero__video-toggle {
-  position: absolute;
-  top: var(--space-4);
-  right: var(--space-4);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--crema);
-  color: var(--tinta);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.ld-hero__video-toggle:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
 }
 .ld-window {
   position: absolute;
@@ -589,11 +628,6 @@
     /* Fundido: el video aparece de a poco desde la tela hacia abajo. */
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 55%);
     mask-image: linear-gradient(to bottom, transparent 0%, #000 55%);
-  }
-  .ld-hero__video-toggle {
-    top: auto;
-    bottom: var(--space-6);
-    right: var(--ld-gutter);
   }
   .ld-window {
     position: relative;

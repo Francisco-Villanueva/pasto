@@ -5,6 +5,7 @@ import { Logo } from "./Logo";
 import { CartNavLink } from "../store/CartNavLink";
 import { NavLink } from "./NavLink";
 import { BottomNav } from "./BottomNav";
+import { HeaderReveal } from "./HeaderReveal";
 
 const BEFORE_CART = [
   { href: "/", label: "Inicio" },
@@ -33,6 +34,7 @@ export function PublicShell({ children, bleed = false }: { children: ReactNode; 
             <ThemeToggle />
           </nav>
         </div>
+        {bleed && <HeaderReveal />}
       </header>
       {bleed ? <main>{children}</main> : <main className="wrap page">{children}</main>}
       <footer className="pasto-footer">

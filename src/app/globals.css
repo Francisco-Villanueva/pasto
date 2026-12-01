@@ -22,6 +22,34 @@ body {
 img {
   max-width: 100%;
 }
+
+/* Barra de scroll fina y sin flechas, oscura en los dos temas para acompañar la cabecera
+   y la portada: fondo noche y pulgar verde grisáceo. En Safari se pone mostaza al pasar el cursor. */
+:root {
+  --scrollbar-thumb: #8aa095;
+  --scrollbar-track: var(--noche-900);
+}
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border: 3px solid var(--scrollbar-track);
+    border-radius: var(--radius-pill);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+  }
+}
 a {
   color: inherit;
 }
@@ -239,6 +267,21 @@ main.wrap,
 @media (max-width: 720px) {
   .v-header {
     position: static;
+  }
+}
+
+/* Inicio en escritorio: la portada ocupa toda la pantalla y la cabecera aparece al hacer scroll
+   (HeaderReveal). Si se llega con el teclado a un enlace de la cabecera, también aparece. */
+@media (min-width: 721px) {
+  .v-header--home {
+    position: fixed;
+    inset: 0 0 auto 0;
+    transform: translateY(-100%);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .v-header--home[data-revealed],
+  .v-header--home:focus-within {
+    transform: none;
   }
 }
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { Button, Wave } from "@design/react";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { HeroVideo } from "@/components/store/HeroVideo";
@@ -141,10 +141,14 @@ export default async function Home() {
               )}
             </div>
           </div>
+          <a href="#packs" className="ld-scroll-cue">
+            <span>Ver más</span>
+            <Icon icon={ChevronDown} size={18} />
+          </a>
         </section>
 
         {/* Packs */}
-        <section className="wrap ld-section ld-packs" aria-labelledby="packs-title">
+        <section id="packs" className="wrap ld-section ld-packs" aria-labelledby="packs-title">
           <div className="ld-packs__head">
             <h2 id="packs-title" className="display-lg">
               Tres formas de armar tu semana
