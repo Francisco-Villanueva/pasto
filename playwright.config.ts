@@ -21,6 +21,8 @@ export default defineConfig({
     command: `npm run dev:local -- -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
+    // Los enlaces absolutos (ingreso de prueba, encuesta) se arman con APP_URL: debe ser este puerto.
+    env: { APP_URL: `http://localhost:${PORT}` },
     timeout: 180_000,
   },
 });
