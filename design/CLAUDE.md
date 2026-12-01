@@ -5,7 +5,7 @@ Esta carpeta es la fuente de verdad visual de la app. Antes de construir o cambi
 ## Cómo se usa
 - Importá una sola vez `design/tokens/pasto.css` en la raíz de la app (tokens, fuentes y componentes base).
 - Usá variables CSS (`var(--surface)`, `var(--ink)`, `var(--accent)`, `var(--space-4)`, `var(--radius-md)`) y nunca colores, radios ni espacios sueltos.
-- Preferí los tokens semánticos (`surface`, `surface-raised`, `ink`, `ink-muted`, `accent`, `border`) a los crudos (`verde`, `mostaza`), así cada pieza funciona en los temas claro y oscuro.
+- Preferí los tokens semánticos (`surface`, `surface-raised`, `ink`, `ink-muted`, `accent`, `border`) a los crudos (`verde`, `mostaza`), así cada pieza funciona en los temas claro y oscuro. Hoy la app se muestra solo en el oscuro, sin selector de tema.
 - Los componentes base están en `design/react/` (Button, Tag, Card, Wave) sobre las clases `pasto-*`. Si falta uno, creá uno nuevo con los mismos tokens y documentalo en `docs/components/`.
 - Las pantallas de referencia están en `design/views/` (abrilas en el navegador). Las reglas de negocio están en `especifaciones.md`.
 

@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { ToastProvider } from "@/components/ui";
-import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "@design/tokens/pasto.css";
 import "@/styles/ui.css";
 import "@/styles/motion.css";
@@ -19,10 +18,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
+    // Por ahora la app usa solo el tema oscuro (carbon), sin selector. El selector y la
+    // preferencia guardada siguen en components/ThemeToggle y lib/theme por si se vuelve a sumar.
+    <html lang="es" data-theme="carbon">
       <body>
         <ToastProvider>{children}</ToastProvider>
       </body>
