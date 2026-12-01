@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   // Base en memoria de desarrollo (WASM): se carga desde node_modules, no se empaqueta.
   serverExternalPackages: ["@electric-sql/pglite", "@node-rs/argon2"],
+  experimental: {
+    agentUpgrade: "security",
+  },
 };
 
 export default nextConfig;

@@ -29,6 +29,24 @@
   align-items: center;
 }
 
+/* Logo arriba a la izquierda, alineado con el contenido (escritorio). En el celular
+   ya lo muestra la cabecera transparente. */
+.ld-hero__brand {
+  position: absolute;
+  top: var(--space-8);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+}
+.ld-hero__brand .logo {
+  height: 44px;
+}
+@media (max-width: 720px) {
+  .ld-hero__brand {
+    display: none;
+  }
+}
+
 /* Indicador de que hay más abajo: chico, translúcido y con un vaivén lento. */
 .ld-scroll-cue {
   position: absolute;
