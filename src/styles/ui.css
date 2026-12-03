@@ -502,6 +502,36 @@ html:has(.pasto-sheet[open]) {
   background: var(--bordo);
 }
 
+/* ---- Fotos de platos en la tienda ---- */
+.pasto-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+.pasto-photo--sm {
+  width: 72px;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+}
+/* Una foto a la vez; con varias se desliza de costado. */
+.pasto-photos {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  gap: var(--space-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pasto-photos li {
+  scroll-snap-align: start;
+}
+
 /* ---- Estado vacío / error ---- */
 .pasto-empty {
   display: flex;
@@ -1284,7 +1314,8 @@ html:has(.pasto-sheet[open]) {
     grid-column: 1 / -1;
     justify-self: end;
   }
-  .pasto-meal .pasto-plate--sm {
+  .pasto-meal .pasto-plate--sm,
+  .pasto-meal .pasto-photo--sm {
     width: 56px;
   }
 }

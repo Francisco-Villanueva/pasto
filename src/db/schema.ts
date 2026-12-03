@@ -152,6 +152,7 @@ export const products = pgTable(
       carbs: number;
       fats: number;
     }>(),
+    /** En desuso: las fotos están en `product_images`. Se conserva para no borrar datos. */
     imageUrl: varchar("image_url", { length: 1024 }),
     /** Precio de un pack de complemento. Solo se usa si category = COMPLEMENTO. */
     price: money("price"),
@@ -168,6 +169,22 @@ export const products = pgTable(
     ),
     check("products_price_non_negative", sql`${t.price} IS NULL OR ${t.price} >= 0`),
   ],
+);
+
+/** Fotos de un plato. Se guarda la clave en el bucket, no la URL: cada rama de Neon tiene la suya. */
+export const productImages = pgTable(
+  "product_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    objectKey: varchar("object_key", { length: 255 }).notNull().unique(),
+    /** 0 es la principal. */
+    position: integer("position").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("product_images_product_idx").on(t.productId, t.position)],
 );
 
 export const packPricingTiers = pgTable(

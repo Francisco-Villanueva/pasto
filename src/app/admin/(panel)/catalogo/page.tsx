@@ -34,7 +34,7 @@ export default async function CatalogoPage() {
           allergens: p.allergens,
           netWeightG: p.netWeightG,
           macros: p.macros,
-          imageUrl: p.imageUrl,
+          images: p.images,
           price: pesosField(p.priceCents),
           priceLabel: p.priceCents === undefined ? "-" : formatMoney(p.priceCents),
           recipeVersion: p.recipeVersion,

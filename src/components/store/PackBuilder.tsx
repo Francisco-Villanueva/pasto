@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import { Button } from "@design/react";
 import {
@@ -139,7 +140,17 @@ export function PackBuilder({ catalog, mode }: { catalog: StoreCatalog; mode: Mo
                   key={dish.id}
                   className={quantity > 0 ? "pasto-meal is-selected" : "pasto-meal"}
                 >
-                  <Plate name={dish.name} small />
+                  {dish.images[0] ? (
+                    <Image
+                      className="pasto-photo pasto-photo--sm"
+                      src={dish.images[0]}
+                      alt={dish.name}
+                      width={72}
+                      height={72}
+                    />
+                  ) : (
+                    <Plate name={dish.name} small />
+                  )}
                   <div className="stack" style={{ gap: "var(--space-1)" }}>
                     <div className="title">{dish.name}</div>
                     {dish.macros && (

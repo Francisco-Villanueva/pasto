@@ -2,17 +2,24 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { centsFromNumeric } from "../domain/money";
 import { sampleStoreCatalog, type StoreCatalog } from "../domain/store-catalog";
 import { getDb, hasDatabase } from "./index";
-import { packPricingTiers, products, settings } from "./schema";
+import { publicImageUrl } from "../lib/storage-url";
+import { packPricingTiers, productImages, products, settings } from "./schema";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyDb = PgDatabase<PgQueryResultHKT, any>;
 
 /** Catálogo completo (incluye platos inactivos, para poder avisar en carritos viejos). */
 export async function loadCatalogFromDb(db: AnyDb): Promise<StoreCatalog> {
-  const [productRows, tierRows] = await Promise.all([
+  const [productRows, tierRows, imageRows] = await Promise.all([
     db.select().from(products).orderBy(products.category, products.name),
     db.select().from(packPricingTiers),
+    db.select().from(productImages).orderBy(productImages.position),
   ]);
+  const images = new Map<string, string[]>();
+  for (const row of imageRows) {
+    const url = publicImageUrl(row.objectKey);
+    if (url) images.set(row.productId, [...(images.get(row.productId) ?? []), url]);
+  }
 
   return {
     products: productRows.map((p) => ({
@@ -25,7 +32,7 @@ export async function loadCatalogFromDb(db: AnyDb): Promise<StoreCatalog> {
       allergens: p.allergens,
       netWeightG: p.netWeightG,
       macros: p.macros,
-      imageUrl: p.imageUrl,
+      images: images.get(p.id) ?? [],
       isActive: p.isActive,
       recipeVersion: p.recipeVersion,
       priceCents: p.price === null ? undefined : centsFromNumeric(p.price),
