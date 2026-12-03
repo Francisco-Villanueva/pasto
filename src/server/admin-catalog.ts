@@ -49,7 +49,12 @@ function isUniqueViolation(error: unknown): boolean {
  * Crea o edita un plato. La categoría no se puede cambiar después de crearlo: los pedidos viejos y
  * los packs armados dependen de ella. Para sacarlo de la venta se lo desactiva (nunca se borra).
  */
-export async function saveProduct(db: AppDb, input: ProductInput): Promise<SaveProductResult> {
+export async function saveProduct(
+  db: AppDb,
+  input: ProductInput,
+  /** Sin almacenamiento el formulario puede llegar sin las fotos: no se tocan las guardadas. */
+  { keepImages = false }: { keepImages?: boolean } = {},
+): Promise<SaveProductResult> {
   const values = {
     sku: input.sku,
     name: input.name,
@@ -64,7 +69,7 @@ export async function saveProduct(db: AppDb, input: ProductInput): Promise<SaveP
     updatedAt: new Date(),
   };
 
-  if (input.images.length > 0) {
+  if (!keepImages && input.images.length > 0) {
     const [taken] = await db
       .select({ id: productImages.id })
       .from(productImages)
@@ -87,7 +92,7 @@ export async function saveProduct(db: AppDb, input: ProductInput): Promise<SaveP
           .insert(products)
           .values({ ...values, category: input.category })
           .returning({ id: products.id });
-        await saveImages(tx as unknown as AppDb, created!.id, input.images);
+        if (!keepImages) await saveImages(tx as unknown as AppDb, created!.id, input.images);
         return created!.id;
       });
       return { ok: true, id, removedImages: [] };
@@ -105,7 +110,7 @@ export async function saveProduct(db: AppDb, input: ProductInput): Promise<SaveP
     const id = input.id;
     const removedImages = await db.transaction(async (tx) => {
       await tx.update(products).set(values).where(eq(products.id, id));
-      return saveImages(tx as unknown as AppDb, id, input.images);
+      return keepImages ? [] : saveImages(tx as unknown as AppDb, id, input.images);
     });
     return { ok: true, id, removedImages };
   } catch (error) {

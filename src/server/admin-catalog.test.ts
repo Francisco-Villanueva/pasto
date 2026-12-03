@@ -86,6 +86,21 @@ describe("catálogo del backoffice", () => {
     });
   });
 
+  it("sin almacenamiento, editar un plato conserva sus fotos", async () => {
+    const key = "33333333-3333-4333-8333-333333333333.webp";
+    const created = await saveProduct(db, form({ sku: "sin-storage", images: [key] }));
+    if (!created.ok) throw new Error(created.message);
+    const { id } = created;
+
+    expect(await saveProduct(db, form({ id, sku: "sin-storage" }), { keepImages: true })).toEqual({
+      ok: true,
+      id,
+      removedImages: [],
+    });
+    const saved = (await loadCatalogFromDb(db)).products.find((p) => p.id === id)!;
+    expect(saved.images).toEqual([expect.stringContaining(key)]);
+  });
+
   it("un complemento guarda su precio en centavos", async () => {
     await saveProduct(
       db,

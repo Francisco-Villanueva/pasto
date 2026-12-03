@@ -133,7 +133,9 @@ async function uploadImage(file: File): Promise<string> {
 export function CatalogManager({
   products,
   tiers,
+  photosEnabled,
 }: {
+  photosEnabled: boolean;
   products: CatalogProduct[];
   tiers: CatalogTier[];
 }) {
@@ -443,7 +445,13 @@ export function CatalogManager({
           <h3 className="pasto-formsec pasto-formsec--first">
             <Icon icon={ImageIcon} size={18} /> Fotos
           </h3>
-          <ProductImages key={sheet.session} images={images} onChange={setImages} />
+          {photosEnabled ? (
+            <ProductImages key={sheet.session} images={images} onChange={setImages} />
+          ) : (
+            <Notice>
+              El almacenamiento de fotos no está configurado. Las fotos guardadas no se modifican.
+            </Notice>
+          )}
           {fieldError("images") && <Notice role="alert">{fieldError("images")}</Notice>}
           <h3 className="pasto-formsec">
             <Icon icon={Info} size={18} /> Datos básicos

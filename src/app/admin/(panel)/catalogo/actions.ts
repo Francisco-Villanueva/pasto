@@ -49,7 +49,6 @@ export async function saveProductAction(raw: unknown): Promise<CatalogActionResu
 
   const storage = getStorage();
   const { images } = parsed.data;
-  // Sin almacenamiento no hay subidas posibles: las claves que lleguen son las ya guardadas.
   if (images.length > 0 && storage) {
     const valid = await Promise.all(images.map((key) => storage.isValidImage(key)));
     if (valid.includes(false)) {
@@ -57,7 +56,7 @@ export async function saveProductAction(raw: unknown): Promise<CatalogActionResu
     }
   }
 
-  const result = await saveProduct(await getDb(), parsed.data);
+  const result = await saveProduct(await getDb(), parsed.data, { keepImages: !storage });
   if (!result.ok) return { ok: false, message: result.message };
   // El plato ya quedó guardado: si falla el borrado solo sobra un archivo en el bucket.
   if (storage) {
