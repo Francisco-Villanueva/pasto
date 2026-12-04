@@ -20,7 +20,7 @@ const base = {
   protein: "",
   carbs: "",
   fats: "",
-  imageUrl: "",
+  images: [],
   price: "",
   recipeVersion: "v1.0",
   isActive: true,
@@ -49,7 +49,7 @@ describe("formulario de plato", () => {
     const r = productFormSchema.parse(base);
     expect(r.sku).toBe("GUISO-LENTEJAS");
     expect(r.macros).toBeNull();
-    expect(r.imageUrl).toBeNull();
+    expect(r.images).toEqual([]);
     expect(r.priceCents).toBeNull();
   });
 
@@ -72,14 +72,12 @@ describe("formulario de plato", () => {
     expect(productFormSchema.parse({ ...base, price: "4500" }).priceCents).toBeNull();
   });
 
-  it("valida versión de receta e imagen", () => {
+  it("valida versión de receta y fotos", () => {
     expect(productFormSchema.safeParse({ ...base, recipeVersion: "1" }).success).toBe(false);
-    expect(productFormSchema.safeParse({ ...base, imageUrl: "http://x.com/a.jpg" }).success).toBe(
-      false,
-    );
-    expect(productFormSchema.safeParse({ ...base, imageUrl: "https://x.com/a.jpg" }).success).toBe(
-      true,
-    );
+    expect(productFormSchema.safeParse({ ...base, images: ["../a.jpg"] }).success).toBe(false);
+    const key = "11111111-1111-4111-8111-111111111111.webp";
+    expect(productFormSchema.safeParse({ ...base, images: [key] }).success).toBe(true);
+    expect(productFormSchema.safeParse({ ...base, images: [key, key] }).success).toBe(false);
   });
 
   it("rechaza números fuera de rango o con texto", () => {

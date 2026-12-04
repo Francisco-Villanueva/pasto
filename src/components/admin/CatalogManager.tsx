@@ -29,12 +29,15 @@ import {
   useToast,
 } from "@/components/ui";
 import {
+  requestImageUploadAction,
   saveProductAction,
   saveTierPricesAction,
   setProductActiveAction,
   type CatalogActionResult,
 } from "@/app/admin/(panel)/catalogo/actions";
 import { ProductImages, type ProductImage } from "@/components/admin/ProductImages";
+import { imageKeyFromUrl } from "@/lib/storage-url";
+import { shrinkImage } from "@/lib/upload-image";
 import {
   CATEGORY_LABEL,
   PRODUCT_CATEGORIES,
@@ -53,7 +56,7 @@ export type CatalogProduct = {
   allergens: string;
   netWeightG: number | null;
   macros: { calories: number; protein: number; carbs: number; fats: number } | null;
-  imageUrl: string | null;
+  images: string[];
   /** Ya formateado para el campo: "4500" o "4500,50". */
   price: string;
   priceLabel: string;
@@ -76,7 +79,7 @@ const EMPTY: ProductFormValues = {
   protein: "",
   carbs: "",
   fats: "",
-  imageUrl: "",
+  images: [],
   price: "",
   recipeVersion: "v1.0",
   isActive: true,
@@ -96,22 +99,43 @@ function toForm(p: CatalogProduct): ProductFormValues {
     protein: p.macros ? String(p.macros.protein) : "",
     carbs: p.macros ? String(p.macros.carbs) : "",
     fats: p.macros ? String(p.macros.fats) : "",
-    imageUrl: p.imageUrl ?? "",
+    images: p.images.map(imageKeyFromUrl),
     price: p.price,
     recipeVersion: p.recipeVersion,
     isActive: p.isActive,
   };
 }
 
-/** La foto guardada es el link del formulario; las nuevas se suman solo en el navegador. */
-function savedImage(url: string): ProductImage[] {
-  return url ? [{ id: "saved", url, name: "foto del plato", pending: false }] : [];
+function savedImages(urls: string[]): ProductImage[] {
+  return urls.map((url, i) => ({
+    id: url,
+    url,
+    name: `foto ${i + 1}`,
+    pending: false,
+    key: imageKeyFromUrl(url),
+  }));
+}
+
+/** Sube una foto nueva y devuelve su clave en el bucket. */
+async function uploadImage(file: File): Promise<string> {
+  const blob = await shrinkImage(file);
+  const target = await requestImageUploadAction({ type: blob.type, size: blob.size });
+  if (!target.ok) throw new Error(target.message);
+  const response = await fetch(target.upload.url, {
+    method: "PUT",
+    headers: target.upload.headers,
+    body: blob,
+  });
+  if (!response.ok) throw new Error("No se pudo subir la foto. Probá de nuevo.");
+  return target.key;
 }
 
 export function CatalogManager({
   products,
   tiers,
+  photosEnabled,
 }: {
+  photosEnabled: boolean;
   products: CatalogProduct[];
   tiers: CatalogTier[];
 }) {
@@ -149,7 +173,7 @@ export function CatalogManager({
   function open(original: CatalogProduct | null) {
     setError(null);
     setForm(original ? toForm(original) : EMPTY);
-    setImages(savedImage(original?.imageUrl ?? ""));
+    setImages(savedImages(original?.images ?? []));
     setSheet((s) => ({ open: true, original, session: s.session + 1 }));
   }
 
@@ -159,15 +183,21 @@ export function CatalogManager({
     setSheet((s) => ({ ...s, open: false }));
   }
 
-  function changeImages(next: ProductImage[]) {
-    const had = images.some((i) => i.id === "saved");
-    if (had && !next.some((i) => i.id === "saved")) set("imageUrl", "");
-    setImages(next);
-  }
-
-  function changeImageUrl(url: string) {
-    set("imageUrl", url);
-    setImages((current) => [...savedImage(url.trim()), ...current.filter((i) => i.pending)]);
+  /** Sube las fotos pendientes y recién después guarda el plato con sus claves. */
+  async function saveWithImages(): Promise<CatalogActionResult> {
+    const next = [...images];
+    try {
+      for (const [i, image] of next.entries()) {
+        if (image.key || !image.file) continue;
+        next[i] = { ...image, key: await uploadImage(image.file) };
+        // Si algo falla después, reintentar no vuelve a subir lo ya subido.
+        setImages([...next]);
+      }
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "No se pudo subir la foto.";
+      return { ok: false, message };
+    }
+    return saveProductAction({ ...form, images: next.map((i) => i.key!) });
   }
 
   // El campo con error puede haber quedado fuera de la vista: se lo trae.
@@ -265,9 +295,9 @@ export function CatalogManager({
                       className={p.isActive ? "pasto-product" : "pasto-product is-off"}
                     >
                       <div className="pasto-product__media">
-                        {p.imageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- link externo cargado por el equipo
-                          <img src={p.imageUrl} alt="" />
+                        {p.images[0] ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- miniatura del backoffice
+                          <img src={p.images[0]} alt="" />
                         ) : (
                           <span className="pasto-product__noimg">
                             <Icon icon={ImageIcon} size={22} />
@@ -403,7 +433,7 @@ export function CatalogManager({
               </Button>
               <Button
                 disabled={pending}
-                onClick={() => run(() => saveProductAction(form), "Plato guardado", close)}
+                onClick={() => run(saveWithImages, "Plato guardado", close)}
               >
                 <Icon icon={Save} /> Guardar
               </Button>
@@ -415,15 +445,14 @@ export function CatalogManager({
           <h3 className="pasto-formsec pasto-formsec--first">
             <Icon icon={ImageIcon} size={18} /> Fotos
           </h3>
-          <ProductImages key={sheet.session} images={images} onChange={changeImages} />
-          <TextField
-            label="Link de la imagen"
-            type="url"
-            hint="Opcional. Un link https a la foto del plato."
-            value={form.imageUrl}
-            error={fieldError("imageUrl")}
-            onChange={(e) => changeImageUrl(e.target.value)}
-          />
+          {photosEnabled ? (
+            <ProductImages key={sheet.session} images={images} onChange={setImages} />
+          ) : (
+            <Notice>
+              El almacenamiento de fotos no está configurado. Las fotos guardadas no se modifican.
+            </Notice>
+          )}
+          {fieldError("images") && <Notice role="alert">{fieldError("images")}</Notice>}
           <h3 className="pasto-formsec">
             <Icon icon={Info} size={18} /> Datos básicos
           </h3>

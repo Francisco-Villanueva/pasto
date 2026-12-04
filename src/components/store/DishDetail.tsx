@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { hasProductInfo, type StoreProduct } from "@/domain/store-catalog";
 
 const MISSING =
@@ -17,6 +18,22 @@ export function DishDetail({ product }: { product: StoreProduct }) {
   const { macros } = product;
   return (
     <div className="stack">
+      {product.images.length > 0 && (
+        <ul className="pasto-photos">
+          {product.images.map((url, i) => (
+            <li key={url}>
+              <Image
+                className="pasto-photo"
+                src={url}
+                alt={`${product.name}, foto ${i + 1}`}
+                width={640}
+                height={480}
+                sizes="(max-width: 640px) 90vw, 480px"
+              />
+            </li>
+          ))}
+        </ul>
+      )}
       {hasProductInfo(product.description) && <p className="muted">{product.description}</p>}
       <Block label="Ingredientes">
         {hasProductInfo(product.ingredients) ? product.ingredients : MISSING}

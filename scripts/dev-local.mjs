@@ -13,6 +13,11 @@ const child = spawn("npx", ["next", "dev", ...process.argv.slice(2)], {
     ...process.env,
     DATABASE_URL: "",
     DATABASE_URL_UNPOOLED: "",
+    // Y las fotos van a memoria, nunca al bucket real.
+    STORAGE_ENDPOINT: "",
+    STORAGE_BUCKET: "",
+    STORAGE_ACCESS_KEY_ID: "",
+    STORAGE_SECRET_ACCESS_KEY: "",
     // Los límites por IP harían fallar a Playwright: todos los tests entran desde la misma.
     DISABLE_RATE_LIMIT: "1",
     // Carpeta de compilación propia: Next no deja dos servidores de desarrollo sobre la misma.

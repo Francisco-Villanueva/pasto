@@ -1,5 +1,5 @@
-import { eq } from "drizzle-orm";
-import { packPricingTiers, products } from "@/db/schema";
+import { and, eq, inArray, ne } from "drizzle-orm";
+import { packPricingTiers, productImages, products } from "@/db/schema";
 import type { AppDb } from "@/db/types";
 import { numericFromCents } from "@/domain/money";
 import type { ProductInput } from "@/domain/catalog-admin";
@@ -14,8 +14,27 @@ export async function listTiers(db: AppDb): Promise<TierRow[]> {
 }
 
 export type SaveProductResult =
-  | { ok: true; id: string }
-  | { ok: false; code: "NOT_FOUND" | "SKU_TAKEN" | "CATEGORY_LOCKED"; message: string };
+  /** `removedImages`: claves que dejaron de usarse, para borrarlas del bucket. */
+  | { ok: true; id: string; removedImages: string[] }
+  | {
+      ok: false;
+      code: "NOT_FOUND" | "SKU_TAKEN" | "CATEGORY_LOCKED" | "IMAGE_TAKEN";
+      message: string;
+    };
+
+/** Reemplaza las fotos de un plato y devuelve las claves que se quitaron. */
+async function saveImages(db: AppDb, productId: string, keys: string[]): Promise<string[]> {
+  const before = await db
+    .delete(productImages)
+    .where(eq(productImages.productId, productId))
+    .returning({ key: productImages.objectKey });
+  if (keys.length > 0) {
+    await db
+      .insert(productImages)
+      .values(keys.map((objectKey, position) => ({ productId, objectKey, position })));
+  }
+  return before.map((row) => row.key).filter((key) => !keys.includes(key));
+}
 
 /** Drizzle envuelve el error de Postgres: el código (23505) puede venir en `cause`. */
 function isUniqueViolation(error: unknown): boolean {
@@ -30,7 +49,12 @@ function isUniqueViolation(error: unknown): boolean {
  * Crea o edita un plato. La categoría no se puede cambiar después de crearlo: los pedidos viejos y
  * los packs armados dependen de ella. Para sacarlo de la venta se lo desactiva (nunca se borra).
  */
-export async function saveProduct(db: AppDb, input: ProductInput): Promise<SaveProductResult> {
+export async function saveProduct(
+  db: AppDb,
+  input: ProductInput,
+  /** Sin almacenamiento el formulario puede llegar sin las fotos: no se tocan las guardadas. */
+  { keepImages = false }: { keepImages?: boolean } = {},
+): Promise<SaveProductResult> {
   const values = {
     sku: input.sku,
     name: input.name,
@@ -39,20 +63,39 @@ export async function saveProduct(db: AppDb, input: ProductInput): Promise<SaveP
     allergens: input.allergens,
     netWeightG: input.netWeightG,
     macros: input.macros,
-    imageUrl: input.imageUrl,
     price: input.priceCents === null ? null : numericFromCents(input.priceCents),
     recipeVersion: input.recipeVersion,
     isActive: input.isActive,
     updatedAt: new Date(),
   };
 
+  if (!keepImages && input.images.length > 0) {
+    const [taken] = await db
+      .select({ id: productImages.id })
+      .from(productImages)
+      .where(
+        and(
+          inArray(productImages.objectKey, input.images),
+          input.id === null ? undefined : ne(productImages.productId, input.id),
+        ),
+      )
+      .limit(1);
+    if (taken) {
+      return { ok: false, code: "IMAGE_TAKEN", message: "Una de las fotos ya es de otro plato." };
+    }
+  }
+
   try {
     if (input.id === null) {
-      const [created] = await db
-        .insert(products)
-        .values({ ...values, category: input.category })
-        .returning({ id: products.id });
-      return { ok: true, id: created!.id };
+      const id = await db.transaction(async (tx) => {
+        const [created] = await tx
+          .insert(products)
+          .values({ ...values, category: input.category })
+          .returning({ id: products.id });
+        if (!keepImages) await saveImages(tx as unknown as AppDb, created!.id, input.images);
+        return created!.id;
+      });
+      return { ok: true, id, removedImages: [] };
     }
 
     const [current] = await db.select().from(products).where(eq(products.id, input.id)).limit(1);
@@ -64,8 +107,12 @@ export async function saveProduct(db: AppDb, input: ProductInput): Promise<SaveP
         message: "La categoría no se puede cambiar. Creá un plato nuevo y desactivá este.",
       };
     }
-    await db.update(products).set(values).where(eq(products.id, input.id));
-    return { ok: true, id: input.id };
+    const id = input.id;
+    const removedImages = await db.transaction(async (tx) => {
+      await tx.update(products).set(values).where(eq(products.id, id));
+      return keepImages ? [] : saveImages(tx as unknown as AppDb, id, input.images);
+    });
+    return { ok: true, id, removedImages };
   } catch (error) {
     if (isUniqueViolation(error)) {
       return { ok: false, code: "SKU_TAKEN", message: "Ya hay un plato con ese código." };

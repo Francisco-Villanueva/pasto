@@ -34,6 +34,21 @@ Nunca subas `.env.local`: está en `.gitignore`. Las claves se cargan en Vercel,
 
 Las cadenas de conexión de `staging` están en `.env.staging.local` (ignorado por Git). La agenda de ejemplo cubre unas 6 semanas desde la carga; después hay que generar más días (lo hará el backoffice en la Fase 5).
 
+## Fotos de platos (Neon Object Storage)
+
+Cada rama de Neon tiene su bucket público `platos` y su propio endpoint. Las fotos se suben desde el navegador con una URL firmada; en la base queda solo la clave (tabla `product_images`).
+
+| Variable           | `staging`                                                              | `production`                                                           |
+| ------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `STORAGE_ENDPOINT` | `https://br-gentle-night-b45yt53n.storage.c-6.us-east-2.aws.neon.tech` | `https://br-crimson-pine-b4j4sgz9.storage.c-6.us-east-2.aws.neon.tech` |
+| `STORAGE_BUCKET`   | `platos`                                                               | `platos`                                                               |
+
+1. En la consola de Neon (**Settings > Credentials**), parado en cada rama, creá una credencial con `storage:read` y `storage:write`. `STORAGE_ACCESS_KEY_ID` es el `token_id` y `STORAGE_SECRET_ACCESS_KEY` el `s3_secret_access_key`. Una credencial de `production` también escribe en `staging`: no la uses fuera de producción.
+2. Cargá las cuatro variables en `.env.local` (staging) y en Vercel (Preview y Production). `STORAGE_ENDPOINT` y `STORAGE_BUCKET` tienen que estar también en el build.
+3. Aplicá la migración (`npm run db:migrate`) en cada base **antes** de publicar el código: la tienda lee `product_images`.
+
+El bucket acepta subidas desde cualquier origen (CORS por defecto); la URL firmada es lo que autoriza. Si se cancela después de un guardado fallido puede quedar un archivo sin usar.
+
 ## 3. Base de datos (Neon)
 
 Desde tu máquina, con `DATABASE_URL_UNPOOLED` y `DATABASE_URL` en `.env.local`:
