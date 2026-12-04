@@ -16,7 +16,8 @@ export type StoreProduct = {
   allergens: string;
   netWeightG: number | null;
   macros: Macros | null;
-  imageUrl: string | null;
+  /** URLs públicas de las fotos; la primera es la principal. */
+  images: string[];
   isActive: boolean;
   recipeVersion: string;
   /** Solo complementos: precio de un pack. */
@@ -82,7 +83,7 @@ export function sampleStoreCatalog(): StoreCatalog {
       allergens: "A completar",
       netWeightG: p.netWeightG,
       macros: p.macros,
-      imageUrl: null,
+      images: [],
       isActive: true,
       recipeVersion: "v1.0",
       priceCents: p.priceCents,

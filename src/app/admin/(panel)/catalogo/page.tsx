@@ -7,6 +7,7 @@ import { pesosField } from "@/domain/catalog-admin";
 import { centsFromNumeric, formatMoney } from "@/domain/money";
 import { requireStaff } from "@/server/auth/dal";
 import { listTiers } from "@/server/admin-catalog";
+import { getStorage } from "@/server/storage";
 
 export const metadata: Metadata = { title: "Catálogo" };
 
@@ -24,6 +25,7 @@ export default async function CatalogoPage() {
         platos no se borran: se desactivan.
       </PageHead>
       <CatalogManager
+        photosEnabled={getStorage() !== null}
         products={catalog.products.map((p) => ({
           id: p.id,
           sku: p.sku,
@@ -34,7 +36,7 @@ export default async function CatalogoPage() {
           allergens: p.allergens,
           netWeightG: p.netWeightG,
           macros: p.macros,
-          imageUrl: p.imageUrl,
+          images: p.images,
           price: pesosField(p.priceCents),
           priceLabel: p.priceCents === undefined ? "-" : formatMoney(p.priceCents),
           recipeVersion: p.recipeVersion,

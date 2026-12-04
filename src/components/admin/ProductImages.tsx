@@ -5,13 +5,22 @@ import { ImagePlus, Star, Trash2 } from "lucide-react";
 import { Icon, Notice } from "@/components/ui";
 import { IMAGE_TYPES, MAX_PRODUCT_IMAGES, pickImageFiles } from "@/domain/product-images";
 
-/** Una foto del plato. `pending`: elegida en este equipo y todavía sin guardar. */
-export type ProductImage = { id: string; url: string; name: string; pending: boolean };
+/**
+ * Una foto del plato. `pending`: elegida en este equipo y todavía sin guardar (trae `file`).
+ * `key`: su clave en el bucket, cuando ya se subió.
+ */
+export type ProductImage = {
+  id: string;
+  url: string;
+  name: string;
+  pending: boolean;
+  key?: string;
+  file?: File;
+};
 
 /**
  * Galería de fotos de un plato: elegir o arrastrar archivos, quitarlos y marcar la principal (la
- * primera). Es solo la interfaz: subir y guardar los archivos todavía no está implementado, así que
- * las fotos nuevas viven en el navegador y se avisa que no se guardan.
+ * primera). Los archivos nuevos se suben al guardar el plato.
  */
 export function ProductImages({
   images,
@@ -39,7 +48,7 @@ export function ProductImages({
       ...picked.accepted.map((file) => {
         const url = URL.createObjectURL(file);
         created.current.push(url);
-        return { id: url, url, name: file.name, pending: true };
+        return { id: url, url, name: file.name, pending: true, file };
       }),
     ]);
   }
@@ -52,7 +61,7 @@ export function ProductImages({
         <ul className="pasto-gallery__grid">
           {images.map((image, index) => (
             <li key={image.id} className="pasto-gallery__item">
-              {/* eslint-disable-next-line @next/next/no-img-element -- link externo o vista previa local */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- foto ya reducida o vista previa local */}
               <img src={image.url} alt={`Foto ${index + 1}: ${image.name}`} />
               {(index === 0 || image.pending) && (
                 <span className="pasto-gallery__tags">
@@ -125,10 +134,7 @@ export function ProductImages({
 
       {message && <Notice role="alert">{message}</Notice>}
       {images.some((i) => i.pending) && (
-        <Notice role="status">
-          La subida de fotos todavía no está disponible: las marcadas “Sin guardar” se pierden al
-          cerrar. Para publicar una foto, usá el link de la imagen.
-        </Notice>
+        <Notice role="status">Las fotos nuevas se suben al guardar el plato.</Notice>
       )}
     </div>
   );

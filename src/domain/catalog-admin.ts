@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Cents } from "./money";
+import { IMAGE_KEY, MAX_PRODUCT_IMAGES } from "./product-images";
 
 export const PRODUCT_CATEGORIES = ["ESENCIAL", "PROTEICO", "BURRITO", "COMPLEMENTO"] as const;
 
@@ -64,14 +65,11 @@ export const productFormSchema = z
     protein: optionalInt("Las proteínas", 500),
     carbs: optionalInt("Los carbohidratos", 500),
     fats: optionalInt("Las grasas", 500),
-    imageUrl: z
-      .string()
-      .trim()
-      .max(1024)
-      .refine(
-        (v) => v === "" || /^https:\/\/[^\s]+$/.test(v),
-        "La imagen tiene que ser un link https.",
-      ),
+    /** Claves de las fotos en el bucket, en orden: la primera es la principal. */
+    images: z
+      .array(z.string().regex(IMAGE_KEY, "Una de las fotos no es válida."))
+      .max(MAX_PRODUCT_IMAGES, `Cada plato admite hasta ${MAX_PRODUCT_IMAGES} fotos.`)
+      .refine((keys) => new Set(keys).size === keys.length, "Hay una foto repetida."),
     price: z.string().trim(),
     recipeVersion: z
       .string()
@@ -117,7 +115,7 @@ export const productFormSchema = z
         filled === 4
           ? { calories: v.calories!, protein: v.protein!, carbs: v.carbs!, fats: v.fats! }
           : null,
-      imageUrl: v.imageUrl === "" ? null : v.imageUrl,
+      images: v.images,
       priceCents,
       recipeVersion: v.recipeVersion,
       isActive: v.isActive,
